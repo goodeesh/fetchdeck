@@ -55,3 +55,6 @@ app.*.map.json
 /android/key.properties
 /android/keystore/*.jks
 /android/keystore/*.keystore
+
+# Gradle local cache
+/android/.gradle/
