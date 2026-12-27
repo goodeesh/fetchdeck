@@ -11,7 +11,7 @@ Direct multi-segment HTTP/HTTPS files, HLS (`.m3u8`) video streams, and BitTorre
 ## Features
 
 - **Multi-segment HTTP/HTTPS downloads** — `HEAD` + `Range` fallback probing, parallel `FileChannel` positional writes, dynamic work-stealing segment splitting, `ETag` / `Last-Modified` validation on resume, and expired-URL replacement without losing downloaded chunks.
-- **HLS (`.m3u8`) video streams** — Pure-Kotlin master/media playlist parser with quality selection, clear `AES-128` decryption, concurrent segment fetching, resumable progress, and MPEG-TS (`.ts`) / fMP4 (`.mp4`) stitching without bundling FFmpeg.
+- **HLS (`.m3u8`) video streams** — Pure-Kotlin master/media playlist parser with quality selection, clear `AES-128` decryption, concurrent segment fetching, resumable progress, and MPEG-TS (`.ts`) / fMP4 (`.mp4`) stitching to a local file for playback in VLC/gallery apps (no FFmpeg, no built-in player).
 - **BitTorrent & magnet links** — Powered by `libtorrent4j` (`arm64-v8a`), lazy session startup (zero overhead when you aren't downloading torrents), file selection before download, DHT toggle, upload/download speed limits, resume data persistence, and seeding disabled by default on mobile.
 - **Modern Android background execution** — Uses Android 14+ **User-Initiated Data Transfer (UIDT)** jobs via `JobScheduler.setUserInitiated(true)` to avoid Android 15/16's 6-hour `dataSync` foreground service limit, with a defensive `dataSync` foreground service (`onTimeout()`) fallback on Android 10–13.
 - **Scoped storage** — Saves completed files to `Downloads/FetchDeck/` via `MediaStore` or a custom folder picked with Storage Access Framework. No broad storage permissions required.
@@ -25,7 +25,7 @@ Direct multi-segment HTTP/HTTPS files, HLS (`.m3u8`) video streams, and BitTorre
 
 ## Install
 
-Download `FetchDeck-v0.1.2-arm64.apk` from the [Releases](https://github.com/goodeesh/fetchdeck/releases) page and sideload it.
+Download `FetchDeck-v0.1.3-arm64.apk` from the [Releases](https://github.com/goodeesh/fetchdeck/releases) page and sideload it.
 
 ## Build from source
 

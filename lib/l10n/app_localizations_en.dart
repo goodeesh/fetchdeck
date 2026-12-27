@@ -310,4 +310,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get infoNoBrowser => 'No browser app found to open this link.';
+
+  @override
+  String get copyLink => 'Copy link';
+
+  @override
+  String get linkCopied => 'Link copied to clipboard';
+
+  @override
+  String get removeFromList => 'Remove from list';
+
+  @override
+  String get confirmDeleteTitle => 'Delete download?';
+
+  @override
+  String get confirmDeleteBody =>
+      'Remove this item from FetchDeck and also delete the saved file?';
 }

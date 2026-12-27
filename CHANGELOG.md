@@ -2,6 +2,14 @@
 
 All notable changes to FetchDeck are documented here.
 
+## [0.1.3] - 2026-12-27
+
+### Added
+- Long-press menu on download rows with haptic feedback: **Open**, **Pause/Resume/Retry**, **Details**, **Copy link**, **Update URL**, **Remove from list**, and **Delete with file** (with confirmation dialog).
+
+### Fixed
+- Fixed clipped floating labels on `Add download` text fields (`URL or magnet link`, `File name`) by placing clear labels above inputs and giving filled text fields distinct surface contrast inside sheets.
+
 ## [0.1.2] - 2026-12-27
 
 ### Added

@@ -174,10 +174,10 @@ class FetchDeckTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: tokens.surfaceHigh,
+        fillColor: tokens.surface,
         hintStyle: tokens.bodyMd.copyWith(color: tokens.textMuted),
-        labelStyle: tokens.bodySm,
-        floatingLabelStyle: tokens.bodySm.copyWith(color: scheme.primary),
+        labelStyle: tokens.bodySm.copyWith(height: 1.3),
+        floatingLabelStyle: tokens.bodySm.copyWith(color: scheme.primary, height: 1.3),
         prefixIconColor: tokens.textMuted,
         suffixIconColor: tokens.textMuted,
         contentPadding: const EdgeInsets.symmetric(

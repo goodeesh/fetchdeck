@@ -97,5 +97,10 @@
   "infoDistributedVia": "Releases on GitHub",
   "infoMitLicense": "MIT License · Source code",
   "infoPrivacyNotice": "No ads, no analytics, no background telemetry.",
-  "infoNoBrowser": "No browser app found to open this link."
+  "infoNoBrowser": "No browser app found to open this link.",
+  "copyLink": "Copy link",
+  "linkCopied": "Link copied to clipboard",
+  "removeFromList": "Remove from list",
+  "confirmDeleteTitle": "Delete download?",
+  "confirmDeleteBody": "Remove this item from FetchDeck and also delete the saved file?"
 }

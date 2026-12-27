@@ -231,12 +231,13 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
           children: [
             Text(l10n.addDownload, style: tokens.headingMd),
             const SizedBox(height: 14),
+            Text(l10n.urlOrMagnetLabel, style: tokens.label),
+            const SizedBox(height: 6),
             TextField(
               controller: _urlCtrl,
               maxLines: 2,
               minLines: 1,
               decoration: InputDecoration(
-                labelText: l10n.urlOrMagnetLabel,
                 hintText: l10n.urlOrMagnetHint,
               ),
               textInputAction: TextInputAction.done,
@@ -369,9 +370,11 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
               ),
             ],
             const SizedBox(height: 14),
+            Text(l10n.fileNameLabel, style: tokens.label),
+            const SizedBox(height: 6),
             TextField(
               controller: _nameCtrl,
-              decoration: InputDecoration(labelText: l10n.fileNameLabel),
+              decoration: InputDecoration(hintText: l10n.fileNameLabel),
               onChanged: (_) => _nameEditedByUser = true,
             ),
             if (_kind != 'TORRENT') ...[

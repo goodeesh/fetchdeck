@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:fetchdeck/l10n/l10n.dart';
 import 'package:fetchdeck/models/download_task.dart';
@@ -143,6 +144,170 @@ class _DownloadCard extends StatelessWidget {
         _ => l10n.statusCancelled,
       };
 
+  Future<void> _showRowMenu(BuildContext context) async {
+    HapticFeedback.mediumImpact();
+    final l10n = context.l10n;
+    final tokens = context.tokens;
+    final state = context.read<DownloadsState>();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: Text(
+                task.fileName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: tokens.headingSm.copyWith(fontSize: 15),
+              ),
+            ),
+            Divider(color: tokens.surfaceBorder),
+            if (task.isCompleted)
+              ListTile(
+                leading: Icon(Icons.open_in_new_rounded, color: tokens.primary),
+                title: Text(l10n.openFile),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  DownloadBridge.openCompletedFile(task.id);
+                },
+              )
+            else if (task.isRunning || task.status == 'QUEUED')
+              ListTile(
+                leading: const Icon(Icons.pause_rounded),
+                title: Text(l10n.pause),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  state.pause(task.id);
+                },
+              )
+            else
+              ListTile(
+                leading: Icon(
+                  task.status == 'FAILED' ? Icons.refresh_rounded : Icons.play_arrow_rounded,
+                  color: tokens.primary,
+                ),
+                title: Text(task.status == 'FAILED' ? l10n.retry : l10n.resume),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  state.resume(task.id);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.info_outline_rounded),
+              title: Text(l10n.detailTitle),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => DownloadDetailScreen(downloadId: task.id)),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.link_rounded),
+              title: Text(l10n.copyLink),
+              onTap: () async {
+                Navigator.pop(sheetCtx);
+                await Clipboard.setData(ClipboardData(text: task.url));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l10n.linkCopied)),
+                  );
+                }
+              },
+            ),
+            if (!task.isCompleted && task.kind != 'TORRENT')
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(l10n.detailUpdateUrl),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  _editUrl(context, state);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.remove_circle_outline_rounded),
+              title: Text(l10n.removeFromList),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                state.cancel(task.id, deleteFile: false);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.delete_forever_rounded, color: tokens.danger),
+              title: Text(
+                l10n.deleteWithFile,
+                style: TextStyle(color: tokens.danger),
+              ),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                _confirmDeleteWithFile(context, state);
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editUrl(BuildContext context, DownloadsState state) async {
+    final l10n = context.l10n;
+    final ctrl = TextEditingController(text: task.url);
+    final updated = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.detailUpdateUrl),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 3,
+          minLines: 1,
+          decoration: InputDecoration(helperText: l10n.detailUpdateUrlHint),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            child: Text(l10n.detailSave),
+          ),
+        ],
+      ),
+    );
+    if (updated != null && updated.isNotEmpty) {
+      await state.updateSourceUrl(task.id, updated);
+    }
+  }
+
+  Future<void> _confirmDeleteWithFile(BuildContext context, DownloadsState state) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.confirmDeleteTitle),
+        content: Text(l10n.confirmDeleteBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: context.tokens.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await state.cancel(task.id, deleteFile: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
@@ -167,6 +332,7 @@ class _DownloadCard extends StatelessWidget {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => DownloadDetailScreen(downloadId: task.id)),
           ),
+          onLongPress: () => _showRowMenu(context),
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
