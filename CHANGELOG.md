@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to FetchDeck are documented here.
+
+## [0.1.0] - 2026-12-27
+
+Initial public release.
+
+### Added
+- Multi-segment HTTP/HTTPS downloader (OkHttp + `FileChannel` positional writes + dynamic work-stealing + `ETag`/`Last-Modified` resume validation + Room segment persistence).
+- Pure-Kotlin HLS (`.m3u8`) downloader supporting master playlist quality selection, clear `AES-128` decryption, resumable segment fetching, and `.ts` / fMP4 (`.mp4`) stitching.
+- BitTorrent and magnet link support via `libtorrent4j` (`arm64-v8a`) with lazy `SessionManager`, per-file selection, DHT toggle, speed limits, and persistent resume data.
+- Android 14+ User-Initiated Data Transfer (UIDT) `JobService` scheduler with API 29–33 `dataSync` foreground service fallback (`onTimeout()` safe).
+- Scoped storage export via `MediaStore` (`Download/FetchDeck/`) and custom SAF folder selection.
+- Material You UI derived from MoniTune (`dynamic_color`, Bold/Exact/Expressive palette variants, contrast boost, spring motion, bundled Inter & JetBrainsMono fonts).
+- Custom FetchDeck logo, adaptive launcher icons (`mdpi`–`xxxhdpi`), Android 13+ monochrome themed icon, and status-bar notification silhouette.
+- Share-sheet and `magnet:` / `.torrent` / `.m3u8` intent handling, streaming MD5/SHA-1/SHA-256 checksum verifier, and manual GitHub update checker.

@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Adaptive monochrome mark inside the 66dp safe zone (center 54,54) -->
+    <!-- Downward arrow stem -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M50.5,31 H57.5 A2.5,2.5 0 0,1 60,33.5 V50 H48 V33.5 A2.5,2.5 0 0,1 50.5,31 Z" />
+    <!-- Downward arrow head -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39.5,46.5 H68.5 L54,61.5 Z" />
+    <!-- Split upper deck bar (3 segments: parallel multi-segment fetching) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34.5,64 H42 A2.5,2.5 0 0,1 44.5,66.5 V67.5 A2.5,2.5 0 0,1 42,70 H34.5 A2.5,2.5 0 0,1 32,67.5 V66.5 A2.5,2.5 0 0,1 34.5,64 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M49.5,64 H58.5 A2.5,2.5 0 0,1 61,66.5 V67.5 A2.5,2.5 0 0,1 58.5,70 H49.5 A2.5,2.5 0 0,1 47,67.5 V66.5 A2.5,2.5 0 0,1 49.5,64 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M66,64 H73.5 A2.5,2.5 0 0,1 76,66.5 V67.5 A2.5,2.5 0 0,1 73.5,70 H66 A2.5,2.5 0 0,1 63.5,67.5 V66.5 A2.5,2.5 0 0,1 66,64 Z" />
+    <!-- Solid bottom deck bar -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M40.5,73 H67.5 A2.3,2.3 0 0,1 69.8,75.3 V75.7 A2.3,2.3 0 0,1 67.5,78 H40.5 A2.3,2.3 0 0,1 38.2,75.7 V75.3 A2.3,2.3 0 0,1 40.5,73 Z" />
+</vector>
