@@ -1,7 +1,7 @@
 name: fetchdeck
 description: "FetchDeck — fast, ad-free Android download manager (HTTP multi-segment, HLS, BitTorrent)."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ^3.13.2

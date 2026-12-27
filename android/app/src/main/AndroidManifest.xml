@@ -67,15 +67,33 @@
                 <data android:pathPattern=".*\\.torrent" />
             </intent-filter>
 
-            <!-- Handle HTTP/HTTPS links explicitly sent to FetchDeck (e.g. HLS .m3u8) -->
+            <!-- Handle HTTP/HTTPS links (so FetchDeck appears in "Open with" alongside ADM/1DM) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="http" />
                 <data android:scheme="https" />
-                <data android:host="*" />
-                <data android:pathPattern=".*\\.m3u8" />
+            </intent-filter>
+
+            <!-- Handle HTTP/HTTPS media & file links sent with an explicit MIME type (e.g. VLC/Photos chooser) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/*" />
+            </intent-filter>
+
+            <!-- Handle direct HTTP/HTTPS share sheets with URL text or arbitrary type -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
 

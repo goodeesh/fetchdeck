@@ -59,12 +59,24 @@ class DownloadChannel(
         if (intent == null) return
         val extracted: String? = when (intent.action) {
             Intent.ACTION_SEND -> {
-                intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() }
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() }
+                if (text != null) {
+                    extractFirstUrlOrRaw(text)
+                } else {
+                    @Suppress("DEPRECATION")
+                    val streamUri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                    streamUri?.let { uri ->
+                        if (uri.scheme == "content" && isTorrentIntent(intent, uri)) {
+                            runCatching { copyContentTorrentToCache(uri) }.getOrNull() ?: uri.toString()
+                        } else {
+                            uri.toString()
+                        }
+                    }
+                }
             }
             Intent.ACTION_VIEW -> {
                 val uri = intent.data ?: return
-                if (uri.scheme == "content") {
-                    // Copy .torrent content URIs into app cache so libtorrent4j can read a real File path.
+                if (uri.scheme == "content" && isTorrentIntent(intent, uri)) {
                     runCatching { copyContentTorrentToCache(uri) }.getOrNull() ?: uri.toString()
                 } else {
                     uri.toString()
@@ -76,6 +88,17 @@ class DownloadChannel(
             pendingIntentUri = extracted
             eventSink?.success(mapOf("type" to "incomingUri", "uri" to extracted))
         }
+    }
+
+    private fun isTorrentIntent(intent: Intent, uri: Uri): Boolean {
+        val type = intent.type?.lowercase().orEmpty()
+        if (type == "application/x-bittorrent") return true
+        return uri.lastPathSegment?.lowercase()?.endsWith(".torrent") == true
+    }
+
+    private fun extractFirstUrlOrRaw(text: String): String {
+        val urlMatch = Regex("""(https?://\S+|magnet:\?\S+)""", RegexOption.IGNORE_CASE).find(text)
+        return urlMatch?.value ?: text
     }
 
     private fun copyContentTorrentToCache(uri: Uri): String {

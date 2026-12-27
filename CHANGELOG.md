@@ -2,6 +2,13 @@
 
 All notable changes to FetchDeck are documented here.
 
+## [0.1.1] - 2026-12-27
+
+### Added
+- Appears in Android's **Open with** (`ACTION_VIEW`) chooser alongside ADM/1DM for `http`/`https` links, including links with explicit MIME types (`video/*`, `audio/*`, `image/*`, `application/*`).
+- Expanded `ACTION_SEND` handling to accept `EXTRA_STREAM` and automatically extract the first `http(s)://` or `magnet:?` link from shared text.
+- Only copies `content://` URIs to cache when the intent is actually a `.torrent` file.
+
 ## [0.1.0] - 2026-12-27
 
 Initial public release.
