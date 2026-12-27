@@ -103,11 +103,32 @@ class DownloadChannel(
 
     private fun copyContentTorrentToCache(uri: Uri): String {
         val dir = File(activity.cacheDir, "torrents").apply { mkdirs() }
-        val target = File(dir, "incoming_${System.currentTimeMillis()}.torrent")
+        val displayName = queryDisplayName(uri)
+            ?.replace(Regex("""[/\\:*?"<>|\u0000-\u001F]"""), "_")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { if (it.lowercase().endsWith(".torrent")) it else "$it.torrent" }
+            ?: "incoming_${System.currentTimeMillis()}.torrent"
+        val target = File(dir, displayName)
         activity.contentResolver.openInputStream(uri)?.use { input ->
             target.outputStream().use { out -> input.copyTo(out) }
         } ?: error("Cannot open content URI")
         return target.absolutePath
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        return runCatching {
+            activity.contentResolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0 && cursor.moveToFirst()) cursor.getString(idx) else null
+            }
+        }.getOrNull()
     }
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink) {

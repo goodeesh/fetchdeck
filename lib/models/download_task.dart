@@ -262,3 +262,74 @@ String formatEta(int seconds) {
   final h = m ~/ 60;
   return '${h}h ${m % 60}m';
 }
+
+/// Best-effort filename extraction from a URL, magnet link, or local file path
+/// so the Add Download sheet shows a real name immediately (even before probing).
+String? suggestFileName(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return null;
+
+  String sanitize(String name) =>
+      name.replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1F]'), '_').trim().replaceAll(RegExp(r'^\.+|\.+$'), '');
+
+  // Magnet link: ?dn=...
+  if (trimmed.toLowerCase().startsWith('magnet:')) {
+    final match = RegExp(r'[?&]dn=([^&]+)', caseSensitive: false).firstMatch(trimmed);
+    if (match != null) {
+      final decoded = Uri.decodeQueryComponent(match.group(1)!);
+      final clean = sanitize(decoded);
+      if (clean.isNotEmpty) return clean;
+    }
+    return null;
+  }
+
+  // Local path (e.g. picked/incoming .torrent file)
+  if (trimmed.startsWith('/')) {
+    final base = trimmed.split('/').last;
+    final clean = sanitize(base);
+    if (clean.isNotEmpty) return clean;
+    return null;
+  }
+
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null) return null;
+
+  // Query parameters commonly carrying filenames (e.g. S3 signed URLs, CDNs)
+  final rcd = uri.queryParameters['response-content-disposition'];
+  if (rcd != null && rcd.isNotEmpty) {
+    final extMatch = RegExp(r"filename\*\s*=\s*[^']*''([^;\s]+)", caseSensitive: false).firstMatch(rcd);
+    if (extMatch != null) {
+      final clean = sanitize(Uri.decodeFull(extMatch.group(1)!));
+      if (clean.isNotEmpty) return clean;
+    }
+    final stdMatch = RegExp(r'filename\s*=\s*"?([^";]+)"?', caseSensitive: false).firstMatch(rcd);
+    if (stdMatch != null) {
+      final clean = sanitize(stdMatch.group(1)!);
+      if (clean.isNotEmpty) return clean;
+    }
+  }
+  for (final key in const ['filename', 'file', 'name', 'title']) {
+    final val = uri.queryParameters[key];
+    if (val != null && val.trim().isNotEmpty) {
+      final clean = sanitize(Uri.decodeQueryComponent(val.trim()));
+      if (clean.isNotEmpty) return clean;
+    }
+  }
+
+  // Last non-empty path segment
+  if (uri.pathSegments.isNotEmpty) {
+    final last = uri.pathSegments.lastWhere((s) => s.trim().isNotEmpty, orElse: () => '');
+    if (last.isNotEmpty) {
+      String decoded;
+      try {
+        decoded = Uri.decodeComponent(last);
+      } catch (_) {
+        decoded = last;
+      }
+      final clean = sanitize(decoded);
+      if (clean.isNotEmpty) return clean;
+    }
+  }
+
+  return null;
+}

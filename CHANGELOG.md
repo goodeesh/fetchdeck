@@ -2,6 +2,14 @@
 
 All notable changes to FetchDeck are documented here.
 
+## [0.1.2] - 2026-12-27
+
+### Added
+- Automatically extracts and pre-fills the filename immediately when sharing/opening/pasting a URL, magnet link (`dn=`), or `.torrent` file — without waiting for (or failing if) the network probe finishes.
+- Checks `response-content-disposition`, `filename`, `file`, `name`, and `title` query parameters in both Dart and Kotlin (`HttpProbe`).
+- Preserves the real filename of incoming `content://` `.torrent` files via `OpenableColumns.DISPLAY_NAME`.
+- Upgrades the suggested filename once probing completes unless you manually edited the filename field.
+
 ## [0.1.1] - 2026-12-27
 
 ### Added

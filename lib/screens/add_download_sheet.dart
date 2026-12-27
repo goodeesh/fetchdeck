@@ -34,6 +34,7 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
 
   bool _probing = false;
   bool _submitting = false;
+  bool _nameEditedByUser = false;
   String? _error;
 
   ProbeResult? _probe;
@@ -57,7 +58,17 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
 
     if (widget.initialUri != null && widget.initialUri!.isNotEmpty) {
       _urlCtrl.text = widget.initialUri!;
+      _applySuggestedName(widget.initialUri!, force: true);
       WidgetsBinding.instance.addPostFrameCallback((_) => _runProbe());
+    }
+  }
+
+  void _applySuggestedName(String raw, {bool force = false}) {
+    if (!force && _nameEditedByUser) return;
+    final suggested = suggestFileName(raw);
+    if (suggested != null && suggested.isNotEmpty) {
+      _nameCtrl.text = suggested;
+      if (force) _nameEditedByUser = false;
     }
   }
 
@@ -85,7 +96,10 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim();
     if (text != null && text.isNotEmpty) {
-      setState(() => _urlCtrl.text = text);
+      setState(() {
+        _urlCtrl.text = text;
+        _applySuggestedName(text, force: true);
+      });
       await _runProbe();
     }
   }
@@ -97,6 +111,7 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
       setState(() {
         _urlCtrl.text = path;
         _kind = 'TORRENT';
+        _applySuggestedName(path, force: true);
       });
       await _runProbe();
     } catch (e) {
@@ -133,7 +148,9 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
         setState(() {
           _kind = 'TORRENT';
           _torrent = info;
-          _nameCtrl.text = info.name;
+          if (!_nameEditedByUser || _nameCtrl.text.trim().isEmpty) {
+            _nameCtrl.text = info.name;
+          }
           _selectedFiles = info.files.map((f) => f.index).toSet();
         });
       } else {
@@ -143,7 +160,9 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
           _probe = res;
           _kind = res.kind;
           _mimeType = res.mimeType;
-          _nameCtrl.text = res.fileName;
+          if (!_nameEditedByUser || _nameCtrl.text.trim().isEmpty) {
+            _nameCtrl.text = res.fileName;
+          }
           if (res.variants.isNotEmpty) _selectedVariant = res.variants.first;
         });
       }
@@ -174,7 +193,7 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
           : (raw.toLowerCase().contains('.m3u8') ? 'HLS' : _kind);
       final name = _nameCtrl.text.trim().isNotEmpty
           ? _nameCtrl.text.trim()
-          : (inferredKind == 'TORRENT' ? 'torrent' : 'download');
+          : (suggestFileName(raw) ?? (inferredKind == 'TORRENT' ? 'torrent' : 'download'));
 
       await DownloadBridge.enqueueDownload(
         url: _probe?.finalUrl.isNotEmpty == true ? _probe!.finalUrl : raw,
@@ -221,6 +240,7 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
                 hintText: l10n.urlOrMagnetHint,
               ),
               textInputAction: TextInputAction.done,
+              onChanged: (v) => _applySuggestedName(v),
               onSubmitted: (_) => _runProbe(),
             ),
             const SizedBox(height: 10),
@@ -352,6 +372,7 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
             TextField(
               controller: _nameCtrl,
               decoration: InputDecoration(labelText: l10n.fileNameLabel),
+              onChanged: (_) => _nameEditedByUser = true,
             ),
             if (_kind != 'TORRENT') ...[
               const SizedBox(height: 14),

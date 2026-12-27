@@ -214,6 +214,31 @@ object HttpProbe {
             }
         }
 
+        // Check query parameters commonly carrying filenames (e.g. S3 signed URLs, CDNs).
+        val parsedUri = runCatching { android.net.Uri.parse(finalUrl) }.getOrNull()
+        if (parsedUri != null) {
+            val rcd = parsedUri.getQueryParameter("response-content-disposition")
+            if (!rcd.isNullOrBlank()) {
+                val extMatch = Regex("""filename\*\s*=\s*[^']*''([^;\s]+)""", RegexOption.IGNORE_CASE).find(rcd)
+                if (extMatch != null) {
+                    val decoded = runCatching {
+                        URLDecoder.decode(extMatch.groupValues[1], StandardCharsets.UTF_8.name())
+                    }.getOrDefault(extMatch.groupValues[1])
+                    if (decoded.isNotBlank()) return OutputExporter.sanitizeFileName(decoded)
+                }
+                val stdMatch = Regex("""filename\s*=\s*"?([^";]+)"?""", RegexOption.IGNORE_CASE).find(rcd)
+                if (stdMatch != null && stdMatch.groupValues[1].isNotBlank()) {
+                    return OutputExporter.sanitizeFileName(stdMatch.groupValues[1])
+                }
+            }
+            for (key in listOf("filename", "file", "name", "title")) {
+                val valStr = parsedUri.getQueryParameter(key)?.trim()
+                if (!valStr.isNullOrEmpty()) {
+                    return OutputExporter.sanitizeFileName(valStr)
+                }
+            }
+        }
+
         val pathPart = finalUrl.substringBefore('?').substringBefore('#').substringAfterLast('/')
         val decoded = runCatching {
             URLDecoder.decode(pathPart, StandardCharsets.UTF_8.name())

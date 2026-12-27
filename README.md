@@ -25,7 +25,7 @@ Direct multi-segment HTTP/HTTPS files, HLS (`.m3u8`) video streams, and BitTorre
 
 ## Install
 
-Download `FetchDeck-v0.1.1-arm64.apk` from the [Releases](https://github.com/goodeesh/fetchdeck/releases) page and sideload it.
+Download `FetchDeck-v0.1.2-arm64.apk` from the [Releases](https://github.com/goodeesh/fetchdeck/releases) page and sideload it.
 
 ## Build from source
 
