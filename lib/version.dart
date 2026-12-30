@@ -1,5 +1,5 @@
 class AppVersion {
   AppVersion._();
 
-  static const String current = '0.2.0';
+  static const String current = '0.2.1';
 }

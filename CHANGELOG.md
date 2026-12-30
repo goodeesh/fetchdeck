@@ -2,6 +2,12 @@
 
 All notable changes to FetchDeck are documented here.
 
+## [0.2.1] - 2026-12-30
+
+### Fixed
+- Fixed YouTube / `yt-dlp` extraction crash (`PlatformException(YTDLP_ERROR, ci, null, null)`) in R8 release builds by adding ProGuard keep rules for `org.apache.commons.compress.**` and `org.apache.commons.io.**` (used reflectively by `youtubedl-android`'s `ZipUtils` / `ExtraFieldUtils` when extracting embedded Python and FFmpeg).
+- Improved `yt-dlp` error reporting to include exception class and cause message when extraction or updates fail.
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

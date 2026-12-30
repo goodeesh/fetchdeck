@@ -240,7 +240,14 @@ class DownloadChannel(
                                 )
                             )
                         }
-                        .onFailure { e -> result.error("YTDLP_ERROR", e.message ?: "Failed to inspect video", null) }
+                        .onFailure { e ->
+                            val detail = buildString {
+                                append(e.javaClass.simpleName)
+                                e.message?.takeIf { it.isNotBlank() }?.let { append(": ").append(it) }
+                                e.cause?.message?.takeIf { it.isNotBlank() }?.let { append(" (").append(it).append(")") }
+                            }
+                            result.error("YTDLP_ERROR", detail, null)
+                        }
                 }
             }
 
@@ -257,7 +264,14 @@ class DownloadChannel(
                         .onSuccess { (status, version) ->
                             result.success(mapOf("status" to status, "version" to version))
                         }
-                        .onFailure { e -> result.error("YTDLP_UPDATE_ERROR", e.message ?: "Failed to update yt-dlp", null) }
+                        .onFailure { e ->
+                            val detail = buildString {
+                                append(e.javaClass.simpleName)
+                                e.message?.takeIf { it.isNotBlank() }?.let { append(": ").append(it) }
+                                e.cause?.message?.takeIf { it.isNotBlank() }?.let { append(" (").append(it).append(")") }
+                            }
+                            result.error("YTDLP_UPDATE_ERROR", detail, null)
+                        }
                 }
             }
 
