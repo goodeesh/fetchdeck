@@ -77,6 +77,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 const SizedBox(width: 8),
                 _chip('HLS', l10n.filterHls),
                 const SizedBox(width: 8),
+                _chip('YTDLP', l10n.filterVideo),
+                const SizedBox(width: 8),
                 _chip('TORRENT', l10n.filterTorrent),
               ],
             ),
@@ -128,6 +130,7 @@ class _DownloadCard extends StatelessWidget {
 
   IconData _iconFor(String kind) => switch (kind) {
         'HLS' => Icons.live_tv_rounded,
+        'YTDLP' => Icons.ondemand_video_rounded,
         'TORRENT' => Icons.hub_rounded,
         _ => Icons.insert_drive_file_rounded,
       };

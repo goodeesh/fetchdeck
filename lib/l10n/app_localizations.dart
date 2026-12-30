@@ -699,6 +699,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove this item from FetchDeck and also delete the saved file?'**
   String get confirmDeleteBody;
+
+  /// No description provided for @extractVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract video'**
+  String get extractVideo;
+
+  /// No description provided for @filterVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get filterVideo;
+
+  /// No description provided for @settingsYtDlp.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube & video sites (yt-dlp)'**
+  String get settingsYtDlp;
+
+  /// No description provided for @settingsYtDlpUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update yt-dlp extractor'**
+  String get settingsYtDlpUpdate;
+
+  /// No description provided for @settingsYtDlpUpdateSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep YouTube and 1,000+ supported sites working without waiting for an app update'**
+  String get settingsYtDlpUpdateSub;
 }
 
 class _AppLocalizationsDelegate

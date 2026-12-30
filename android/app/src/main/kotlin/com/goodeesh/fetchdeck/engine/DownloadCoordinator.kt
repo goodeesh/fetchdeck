@@ -62,6 +62,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
     private val httpEngine = HttpMultiSegmentEngine(appContext, okHttpClient, dao, rateLimiter)
     private val hlsEngine = HlsEngine(appContext, okHttpClient, dao, rateLimiter)
     val torrentEngine = TorrentEngine(appContext, dao)
+    val ytDlpEngine = YtDlpEngine(appContext, dao)
 
     @Volatile
     var settings: CoordinatorSettings = CoordinatorSettings()
@@ -72,6 +73,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
         var totalBytes: Long = -1L,
         var speedBps: Long = 0L,
         var uploadSpeedBps: Long = 0L,
+        var etaOverrideSeconds: Long = -1L,
         var connectionsActive: Int = 0,
         var peers: Int? = null,
         var seeds: Int? = null,
@@ -169,6 +171,14 @@ class DownloadCoordinator private constructor(private val context: Context) {
         return torrentEngine.inspect(sourcePathOrMagnet)
     }
 
+    suspend fun inspectYtDlp(url: String, headersJson: String?): YtDlpInspection {
+        return ytDlpEngine.inspect(url, HttpProbe.parseHeadersJson(headersJson))
+    }
+
+    suspend fun updateYtDlp(channel: String): Pair<String, String?> = ytDlpEngine.update(channel)
+
+    suspend fun getYtDlpVersion(): String? = ytDlpEngine.getVersion()
+
     suspend fun enqueue(
         url: String,
         kind: String,
@@ -180,6 +190,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
         selectedFileIndices: List<Int>?,
         checksumExpected: String?,
         mimeType: String? = null,
+        formatSelector: String? = null,
     ): String {
         val id = UUID.randomUUID().toString()
         val stagingRoot = appContext.getExternalFilesDir("staging") ?: File(appContext.filesDir, "staging")
@@ -201,6 +212,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
             wifiOnly = wifiOnly,
             selectedIndicesJson = indicesJson,
             checksumExpected = checksumExpected?.trim()?.takeIf { it.isNotEmpty() },
+            formatSelector = formatSelector?.trim()?.takeIf { it.isNotEmpty() },
         )
         dao.upsert(entity)
         emitSnapshot()
@@ -210,6 +222,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
 
     fun pause(id: String) {
         scope.launch {
+            ytDlpEngine.destroy(id)
             activeJobs.remove(id)?.cancel()
             liveMetaMap.remove(id)
             dao.updateStatus(id, DownloadStatus.PAUSED)
@@ -239,6 +252,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
 
     fun cancel(id: String, deleteFile: Boolean) {
         scope.launch {
+            ytDlpEngine.destroy(id)
             activeJobs.remove(id)?.cancel()
             liveMetaMap.remove(id)
             val entity = dao.getById(id)
@@ -263,6 +277,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
         scope.launch {
             val runningIds = activeJobs.keys.toList()
             for (id in runningIds) {
+                ytDlpEngine.destroy(id)
                 activeJobs.remove(id)?.cancel()
                 liveMetaMap.remove(id)
                 dao.updateStatus(id, DownloadStatus.PAUSED)
@@ -299,6 +314,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
         torrentEngine.saveAllResumeData()
         val ids = activeJobs.keys.toList()
         ids.forEach { id ->
+            ytDlpEngine.destroy(id)
             activeJobs.remove(id)?.cancel()
             liveMetaMap.remove(id)
         }
@@ -409,6 +425,13 @@ class DownloadCoordinator private constructor(private val context: Context) {
                         meta.seeds = p.seeds
                         meta.connectionsActive = p.peers
                     }
+                    DownloadKind.YTDLP -> ytDlpEngine.run(entity, settings.globalSpeedLimitBps) { p ->
+                        meta.downloadedBytes = if (p.totalBytes > 0L) p.downloadedBytes else (p.percent * 100f).toLong()
+                        meta.totalBytes = if (p.totalBytes > 0L) p.totalBytes else 10_000L
+                        meta.speedBps = p.speedBps
+                        meta.etaOverrideSeconds = p.etaSeconds
+                        meta.connectionsActive = 1
+                    }
                     else -> throw IllegalArgumentException("Unknown download kind: ${entity.kind}")
                 }
 
@@ -460,7 +483,9 @@ class DownloadCoordinator private constructor(private val context: Context) {
             val downloaded = live?.downloadedBytes ?: entity.downloadedBytes
             val total = live?.totalBytes ?: entity.totalBytes
             val speed = live?.speedBps ?: 0L
-            val eta = if (speed > 0L && total > downloaded) {
+            val eta = if (live != null && live.etaOverrideSeconds >= 0L) {
+                live.etaOverrideSeconds
+            } else if (speed > 0L && total > downloaded) {
                 (total - downloaded) / speed
             } else {
                 -1L

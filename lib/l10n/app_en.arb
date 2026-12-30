@@ -102,5 +102,10 @@
   "linkCopied": "Link copied to clipboard",
   "removeFromList": "Remove from list",
   "confirmDeleteTitle": "Delete download?",
-  "confirmDeleteBody": "Remove this item from FetchDeck and also delete the saved file?"
+  "confirmDeleteBody": "Remove this item from FetchDeck and also delete the saved file?",
+  "extractVideo": "Extract video",
+  "filterVideo": "Videos",
+  "settingsYtDlp": "YouTube & video sites (yt-dlp)",
+  "settingsYtDlpUpdate": "Update yt-dlp extractor",
+  "settingsYtDlpUpdateSub": "Keep YouTube and 1,000+ supported sites working without waiting for an app update"
 }

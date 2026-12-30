@@ -2,6 +2,16 @@
 
 All notable changes to FetchDeck are documented here.
 
+## [0.2.0] - 2026-12-30
+
+### Added
+- **YouTube & 1,000+ site video/audio downloader (`yt-dlp` + `FFmpeg`)** powered by `io.github.junkfood02.youtubedl-android:0.18.1` (`arm64-v8a`), initialized lazily so HTTP/HLS/torrent cold starts stay fast.
+- Auto-detects YouTube, TikTok, Instagram, X/Twitter, Reddit, Twitch, Vimeo, Facebook, SoundCloud, Bilibili, Dailymotion, and Streamable URLs — plus an **Extract video** chip to force `yt-dlp` on any other supported link.
+- Quality & audio presets inside **Add download**: **Best (Auto MP4)**, **4K (2160p)**, **1440p**, **1080p**, **720p**, **480p**, **360p**, **Audio (M4A)**, and **Audio (MP3)** (with embedded metadata).
+- In-app **Update yt-dlp extractor** button in **Settings** (`UpdateChannel.STABLE`) so YouTube fixes apply without waiting for an APK update.
+- **Videos** filter chip on Active/Done tabs.
+- Proper Room DB `Migration(1, 2)` adding `formatSelector` so upgrading from `v0.1.x` keeps all existing download history.
+
 ## [0.1.3] - 2026-12-27
 
 ### Added

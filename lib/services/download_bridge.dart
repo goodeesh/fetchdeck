@@ -27,6 +27,32 @@ class DownloadBridge {
     return TorrentInspection.fromMap(raw ?? {});
   }
 
+  static Future<bool> isYtDlpUrl(String url) async {
+    final ok = await _method.invokeMethod<bool>('isYtDlpUrl', {'url': url});
+    return ok ?? false;
+  }
+
+  static Future<YtDlpInspection> inspectYtDlp({
+    required String url,
+    Map<String, String> headers = const {},
+  }) async {
+    final raw = await _method.invokeMethod<Map<dynamic, dynamic>>('inspectYtDlp', {
+      'url': url,
+      'headers': headers,
+    });
+    return YtDlpInspection.fromMap(raw ?? {});
+  }
+
+  static Future<String?> getYtDlpVersion() =>
+      _method.invokeMethod<String>('getYtDlpVersion');
+
+  static Future<Map<String, dynamic>> updateYtDlp({String channel = 'STABLE'}) async {
+    final raw = await _method.invokeMethod<Map<dynamic, dynamic>>('updateYtDlp', {
+      'channel': channel,
+    });
+    return Map<String, dynamic>.from(raw ?? {});
+  }
+
   static Future<String> enqueueDownload({
     required String url,
     required String kind,
@@ -39,6 +65,7 @@ class DownloadBridge {
     bool wifiOnly = false,
     String? checksumExpected,
     String? mimeType,
+    String? formatSelector,
   }) async {
     final id = await _method.invokeMethod<String>('enqueueDownload', {
       'url': url,
@@ -52,6 +79,7 @@ class DownloadBridge {
       'wifiOnly': wifiOnly,
       'checksumExpected': checksumExpected,
       'mimeType': mimeType,
+      'formatSelector': formatSelector,
     });
     return id ?? '';
   }

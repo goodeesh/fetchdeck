@@ -208,6 +208,59 @@ class DownloadChannel(
                 }
             }
 
+            "isYtDlpUrl" -> {
+                val url = call.argument<String>("url").orEmpty()
+                result.success(com.goodeesh.fetchdeck.engine.YtDlpEngine.isSupportedSiteUrl(url))
+            }
+
+            "inspectYtDlp" -> {
+                val url = call.argument<String>("url").orEmpty()
+                val headersMap = call.argument<Map<String, String>>("headers")
+                val headersJson = headersMap?.takeIf { it.isNotEmpty() }?.let { JSONObject(it).toString() }
+                scope.launch {
+                    runCatching { coordinator.inspectYtDlp(url, headersJson) }
+                        .onSuccess { info ->
+                            result.success(
+                                mapOf(
+                                    "title" to info.title,
+                                    "uploader" to info.uploader,
+                                    "durationSec" to info.durationSec,
+                                    "thumbnailUrl" to info.thumbnailUrl,
+                                    "webpageUrl" to info.webpageUrl,
+                                    "presets" to info.presets.map { p ->
+                                        mapOf(
+                                            "id" to p.id,
+                                            "label" to p.label,
+                                            "selector" to p.selector,
+                                            "isAudio" to p.isAudio,
+                                            "audioFormat" to p.audioFormat,
+                                            "height" to p.height,
+                                        )
+                                    },
+                                )
+                            )
+                        }
+                        .onFailure { e -> result.error("YTDLP_ERROR", e.message ?: "Failed to inspect video", null) }
+                }
+            }
+
+            "getYtDlpVersion" -> {
+                scope.launch {
+                    result.success(coordinator.getYtDlpVersion())
+                }
+            }
+
+            "updateYtDlp" -> {
+                val channel = call.argument<String>("channel") ?: "STABLE"
+                scope.launch {
+                    runCatching { coordinator.updateYtDlp(channel) }
+                        .onSuccess { (status, version) ->
+                            result.success(mapOf("status" to status, "version" to version))
+                        }
+                        .onFailure { e -> result.error("YTDLP_UPDATE_ERROR", e.message ?: "Failed to update yt-dlp", null) }
+                }
+            }
+
             "enqueueDownload" -> {
                 val url = call.argument<String>("url").orEmpty()
                 val variantUrl = call.argument<String>("selectedVariantUrl")
@@ -222,6 +275,7 @@ class DownloadChannel(
                 val selectedIndices = call.argument<List<Int>>("selectedFileIndices")
                 val checksumExpected = call.argument<String>("checksumExpected")
                 val mimeType = call.argument<String>("mimeType")
+                val formatSelector = call.argument<String>("formatSelector")
 
                 scope.launch {
                     runCatching {
@@ -236,6 +290,7 @@ class DownloadChannel(
                             selectedFileIndices = selectedIndices,
                             checksumExpected = checksumExpected,
                             mimeType = mimeType,
+                            formatSelector = formatSelector,
                         )
                     }.onSuccess { id -> result.success(id) }
                         .onFailure { e -> result.error("ENQUEUE_ERROR", e.message, null) }

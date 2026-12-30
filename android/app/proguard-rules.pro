@@ -21,3 +21,9 @@
 
 # Flutter optional Play Core deferred-components references
 -dontwarn com.google.android.play.core.**
+
+# youtubedl-android (yt-dlp + embedded Python + FFmpeg)
+-keep class com.yausername.** { *; }
+-dontwarn com.yausername.**
+-keep class com.fasterxml.jackson.** { *; }
+-dontwarn com.fasterxml.jackson.**

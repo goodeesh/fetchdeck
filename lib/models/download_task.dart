@@ -232,6 +232,76 @@ class TorrentInspection {
   }
 }
 
+class YtDlpPreset {
+  const YtDlpPreset({
+    required this.id,
+    required this.label,
+    required this.selector,
+    this.isAudio = false,
+    this.audioFormat,
+    this.height,
+  });
+
+  final String id;
+  final String label;
+  final String selector;
+  final bool isAudio;
+  final String? audioFormat;
+  final int? height;
+
+  factory YtDlpPreset.fromMap(Map<dynamic, dynamic> m) => YtDlpPreset(
+        id: m['id']?.toString() ?? 'best',
+        label: m['label']?.toString() ?? 'Best (Auto MP4)',
+        selector: m['selector']?.toString() ?? '',
+        isAudio: m['isAudio'] as bool? ?? false,
+        audioFormat: m['audioFormat']?.toString(),
+        height: (m['height'] as num?)?.toInt(),
+      );
+}
+
+class YtDlpInspection {
+  const YtDlpInspection({
+    required this.title,
+    required this.durationSec,
+    required this.webpageUrl,
+    required this.presets,
+    this.uploader,
+    this.thumbnailUrl,
+  });
+
+  final String title;
+  final String? uploader;
+  final int durationSec;
+  final String? thumbnailUrl;
+  final String webpageUrl;
+  final List<YtDlpPreset> presets;
+
+  factory YtDlpInspection.fromMap(Map<dynamic, dynamic> m) {
+    final rawPresets = m['presets'];
+    final presets = rawPresets is List
+        ? rawPresets.whereType<Map>().map(YtDlpPreset.fromMap).toList()
+        : const <YtDlpPreset>[];
+    return YtDlpInspection(
+      title: m['title']?.toString() ?? 'video',
+      uploader: m['uploader']?.toString(),
+      durationSec: (m['durationSec'] as num?)?.toInt() ?? 0,
+      thumbnailUrl: m['thumbnailUrl']?.toString(),
+      webpageUrl: m['webpageUrl']?.toString() ?? '',
+      presets: presets,
+    );
+  }
+}
+
+String formatDuration(int seconds) {
+  if (seconds <= 0) return '—';
+  final h = seconds ~/ 3600;
+  final m = (seconds % 3600) ~/ 60;
+  final s = seconds % 60;
+  final ss = s.toString().padLeft(2, '0');
+  if (h > 0) return '$h:${m.toString().padLeft(2, '0')}:$ss';
+  return '$m:$ss';
+}
+
 String formatBytes(int bytes) {
   if (bytes < 0) return '—';
   if (bytes >= 1024 * 1024 * 1024) {

@@ -326,4 +326,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get confirmDeleteBody =>
       'Remove this item from FetchDeck and also delete the saved file?';
+
+  @override
+  String get extractVideo => 'Extract video';
+
+  @override
+  String get filterVideo => 'Videos';
+
+  @override
+  String get settingsYtDlp => 'YouTube & video sites (yt-dlp)';
+
+  @override
+  String get settingsYtDlpUpdate => 'Update yt-dlp extractor';
+
+  @override
+  String get settingsYtDlpUpdateSub =>
+      'Keep YouTube and 1,000+ supported sites working without waiting for an app update';
 }

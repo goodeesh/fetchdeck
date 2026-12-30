@@ -31,6 +31,9 @@ android {
         targetSdk = 35
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     signingConfigs {
@@ -61,6 +64,16 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // Required by youtubedl-android so embedded python & ffmpeg binaries can execute from disk.
+            useLegacyPackaging = true
+            // Keep release APK lean (arm64-v8a only); Flutter's plugin overrides defaultConfig.ndk.abiFilters.
+            excludes += setOf(
+                "lib/armeabi-v7a/**",
+                "lib/x86/**",
+                "lib/x86_64/**"
+            )
+        }
         resources {
             excludes += setOf(
                 "META-INF/LICENSE*",
@@ -97,6 +110,11 @@ dependencies {
     // BitTorrent / Magnet engine (prebuilt JNI; arm64-v8a keeps APK lean & builds fast).
     implementation("org.libtorrent4j:libtorrent4j:2.1.0-39")
     implementation("org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-39")
+
+    // YouTube + 1,000+ site extractor (yt-dlp + embedded Python + FFmpeg muxing).
+    val youtubedlVersion = "0.18.1"
+    implementation("io.github.junkfood02.youtubedl-android:library:$youtubedlVersion")
+    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:$youtubedlVersion")
 }
 
 flutter {

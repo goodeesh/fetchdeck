@@ -10,8 +10,42 @@ import 'package:fetchdeck/theme/mono_tokens.dart';
 import 'package:fetchdeck/version.dart';
 import 'package:fetchdeck/widgets/ui.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  String? _ytDlpVersion;
+  bool _updatingYtDlp = false;
+
+  Future<void> _checkOrUpdateYtDlp() async {
+    setState(() => _updatingYtDlp = true);
+    try {
+      final res = await DownloadBridge.updateYtDlp();
+      if (!mounted) return;
+      final version = res['version']?.toString();
+      final status = res['status']?.toString() ?? 'DONE';
+      setState(() => _ytDlpVersion = version);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            status == 'ALREADY_UP_TO_DATE'
+                ? 'yt-dlp is already up to date${version != null ? ' ($version)' : ''}.'
+                : 'yt-dlp updated${version != null ? ' to $version' : ''}.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('yt-dlp update failed: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _updatingYtDlp = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +225,25 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        const SizedBox(height: 20),
+        sectionTitle(context, l10n.settingsYtDlp),
+        const SizedBox(height: 8),
+        navTile(
+          context,
+          icon: Icons.ondemand_video_rounded,
+          title: l10n.settingsYtDlpUpdate,
+          subtitle: _ytDlpVersion != null
+              ? 'Installed version: $_ytDlpVersion'
+              : l10n.settingsYtDlpUpdateSub,
+          trailing: _updatingYtDlp
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+          onTap: _updatingYtDlp ? null : _checkOrUpdateYtDlp,
         ),
         const SizedBox(height: 20),
         sectionTitle(context, l10n.settingsStorage),

@@ -7,6 +7,7 @@ object DownloadKind {
     const val HTTP = "HTTP"
     const val HLS = "HLS"
     const val TORRENT = "TORRENT"
+    const val YTDLP = "YTDLP"
 }
 
 object DownloadStatus {
@@ -46,6 +47,7 @@ data class DownloadEntity(
     val checksumExpected: String? = null,
     val acceptRanges: Boolean = false,
     val infoHash: String? = null,
+    val formatSelector: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
 )

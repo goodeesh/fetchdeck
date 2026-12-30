@@ -39,6 +39,8 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
 
   ProbeResult? _probe;
   TorrentInspection? _torrent;
+  YtDlpInspection? _ytdlp;
+  YtDlpPreset? _selectedPreset;
   HlsVariant? _selectedVariant;
   Set<int> _selectedFiles = {};
 
@@ -128,7 +130,7 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
     } catch (_) {}
   }
 
-  Future<void> _runProbe() async {
+  Future<void> _runProbe({bool forceYtDlp = false}) async {
     final raw = _urlCtrl.text.trim();
     if (raw.isEmpty) return;
 
@@ -137,12 +139,14 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
       _error = null;
       _probe = null;
       _torrent = null;
+      _ytdlp = null;
+      _selectedPreset = null;
       _selectedVariant = null;
       _selectedFiles = {};
     });
 
     try {
-      if (raw.startsWith('magnet:') || raw.toLowerCase().endsWith('.torrent')) {
+      if (!forceYtDlp && (raw.startsWith('magnet:') || raw.toLowerCase().endsWith('.torrent'))) {
         final info = await DownloadBridge.inspectTorrent(raw);
         if (!mounted) return;
         setState(() {
@@ -152,6 +156,17 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
             _nameCtrl.text = info.name;
           }
           _selectedFiles = info.files.map((f) => f.index).toSet();
+        });
+      } else if (forceYtDlp || await DownloadBridge.isYtDlpUrl(raw)) {
+        final info = await DownloadBridge.inspectYtDlp(url: raw, headers: _parseHeaders());
+        if (!mounted) return;
+        setState(() {
+          _kind = 'YTDLP';
+          _ytdlp = info;
+          _selectedPreset = info.presets.isNotEmpty ? info.presets.first : null;
+          if (!_nameEditedByUser || _nameCtrl.text.trim().isEmpty) {
+            _nameCtrl.text = info.title;
+          }
         });
       } else {
         final res = await DownloadBridge.probeUrl(url: raw, headers: _parseHeaders());
@@ -188,15 +203,19 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
         await app.requestNotificationPermission();
       }
 
-      final inferredKind = raw.startsWith('magnet:') || raw.toLowerCase().endsWith('.torrent')
-          ? 'TORRENT'
-          : (raw.toLowerCase().contains('.m3u8') ? 'HLS' : _kind);
+      final inferredKind = _kind == 'YTDLP'
+          ? 'YTDLP'
+          : (raw.startsWith('magnet:') || raw.toLowerCase().endsWith('.torrent')
+              ? 'TORRENT'
+              : (raw.toLowerCase().contains('.m3u8') ? 'HLS' : _kind));
       final name = _nameCtrl.text.trim().isNotEmpty
           ? _nameCtrl.text.trim()
           : (suggestFileName(raw) ?? (inferredKind == 'TORRENT' ? 'torrent' : 'download'));
 
       await DownloadBridge.enqueueDownload(
-        url: _probe?.finalUrl.isNotEmpty == true ? _probe!.finalUrl : raw,
+        url: _kind == 'YTDLP'
+            ? (_ytdlp?.webpageUrl.isNotEmpty == true ? _ytdlp!.webpageUrl : raw)
+            : (_probe?.finalUrl.isNotEmpty == true ? _probe!.finalUrl : raw),
         kind: inferredKind,
         fileName: name,
         headers: _parseHeaders(),
@@ -205,7 +224,8 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
         selectedVariantUrl: _selectedVariant?.url,
         selectedFileIndices: _torrent != null ? _selectedFiles.toList() : null,
         wifiOnly: _wifiOnly,
-        mimeType: _mimeType,
+        mimeType: _selectedPreset?.isAudio == true ? 'audio/${_selectedPreset!.audioFormat}' : _mimeType,
+        formatSelector: _kind == 'YTDLP' ? _selectedPreset?.selector : null,
       );
 
       if (mounted) Navigator.of(context).pop();
@@ -270,6 +290,11 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
                   label: Text(_probing ? l10n.probing : l10n.probe),
                   onPressed: _probing ? null : _runProbe,
                 ),
+                ActionChip(
+                  avatar: const Icon(Icons.ondemand_video_rounded, size: 16),
+                  label: Text(l10n.extractVideo),
+                  onPressed: _probing ? null : () => _runProbe(forceYtDlp: true),
+                ),
               ],
             ),
             if (_error != null) ...[
@@ -283,6 +308,85 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
                 ),
                 child: Text(_error!, style: tokens.bodySm.copyWith(color: tokens.danger)),
               ),
+            ],
+            if (_ytdlp != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: tokens.surface,
+                  borderRadius: BorderRadius.circular(FetchDeckTheme.radiusMd),
+                  border: Border.all(color: tokens.surfaceBorder),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_ytdlp!.thumbnailUrl != null)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          _ytdlp!.thumbnailUrl!,
+                          width: 72,
+                          height: 48,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Icon(
+                            Icons.ondemand_video_rounded,
+                            color: tokens.primary,
+                            size: 28,
+                          ),
+                        ),
+                      )
+                    else
+                      Icon(Icons.ondemand_video_rounded, color: tokens.primary, size: 28),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _ytdlp!.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: tokens.bodySm.copyWith(
+                              color: tokens.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            [
+                              if (_ytdlp!.uploader != null) _ytdlp!.uploader!,
+                              if (_ytdlp!.durationSec > 0) formatDuration(_ytdlp!.durationSec),
+                            ].join(' · '),
+                            style: tokens.bodySm,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_ytdlp!.presets.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(l10n.qualityLabel, style: tokens.label),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: _ytdlp!.presets.map((p) {
+                    final selected = _selectedPreset?.id == p.id;
+                    return ChoiceChip(
+                      avatar: Icon(
+                        p.isAudio ? Icons.audiotrack_rounded : Icons.videocam_outlined,
+                        size: 15,
+                      ),
+                      label: Text(p.label),
+                      selected: selected,
+                      onSelected: (_) => setState(() => _selectedPreset = p),
+                    );
+                  }).toList(),
+                ),
+              ],
             ],
             if (_probe != null) ...[
               const SizedBox(height: 12),
@@ -377,7 +481,7 @@ class _AddDownloadSheetState extends State<AddDownloadSheet> {
               decoration: InputDecoration(hintText: l10n.fileNameLabel),
               onChanged: (_) => _nameEditedByUser = true,
             ),
-            if (_kind != 'TORRENT') ...[
+            if (_kind != 'TORRENT' && _kind != 'YTDLP') ...[
               const SizedBox(height: 14),
               Row(
                 children: [
