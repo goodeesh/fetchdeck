@@ -66,7 +66,9 @@ class SegmentedProgressBar extends StatelessWidget {
       }
     }
 
-    final fraction = task.progressFraction;
+    final fraction = task.status == 'FAILED'
+        ? (task.progressFraction ?? 0.0)
+        : task.progressFraction;
     return ClipRRect(
       borderRadius: radius,
       child: LinearProgressIndicator(

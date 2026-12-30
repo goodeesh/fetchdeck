@@ -406,6 +406,17 @@ class _DownloadCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 SegmentedProgressBar(task: task, height: 6),
+                if (task.status == 'FAILED' &&
+                    task.errorMessage != null &&
+                    task.errorMessage!.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    task.errorMessage!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: tokens.bodySm.copyWith(color: tokens.danger, fontSize: 11),
+                  ),
+                ],
                 const SizedBox(height: 6),
                 Row(
                   children: [

@@ -21,10 +21,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String? _ytDlpVersion;
   bool _updatingYtDlp = false;
 
-  Future<void> _checkOrUpdateYtDlp() async {
+  Future<void> _checkOrUpdateYtDlp({String channel = 'STABLE'}) async {
     setState(() => _updatingYtDlp = true);
     try {
-      final res = await DownloadBridge.updateYtDlp();
+      final res = await DownloadBridge.updateYtDlp(channel: channel);
       if (!mounted) return;
       final version = res['version']?.toString();
       final status = res['status']?.toString() ?? 'DONE';
@@ -33,8 +33,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SnackBar(
           content: Text(
             status == 'ALREADY_UP_TO_DATE'
-                ? 'yt-dlp is already up to date${version != null ? ' ($version)' : ''}.'
-                : 'yt-dlp updated${version != null ? ' to $version' : ''}.',
+                ? 'yt-dlp ($channel) is already up to date${version != null ? ' ($version)' : ''}.'
+                : 'yt-dlp ($channel) updated${version != null ? ' to $version' : ''}.',
           ),
         ),
       );
@@ -242,8 +242,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : null,
-          onTap: _updatingYtDlp ? null : _checkOrUpdateYtDlp,
+              : TextButton(
+                  onPressed: () => _checkOrUpdateYtDlp(channel: 'NIGHTLY'),
+                  child: const Text('Nightly'),
+                ),
+          onTap: _updatingYtDlp ? null : () => _checkOrUpdateYtDlp(channel: 'STABLE'),
         ),
         const SizedBox(height: 20),
         sectionTitle(context, l10n.settingsStorage),

@@ -54,6 +54,9 @@ class YtDlpEngine(
     @Volatile
     private var initialized = false
 
+    @Volatile
+    private var autoUpdatedOnce = false
+
     companion object {
         private val KNOWN_HOSTS = setOf(
             "youtube.com",
@@ -227,35 +230,42 @@ class YtDlpEngine(
         )
         val outTemplate = File(stagingDir, "$safeBase.%(ext)s").absolutePath
 
-        val req = YoutubeDLRequest(entity.url).apply {
-            addOption("-o", outTemplate)
-            addOption("--no-playlist")
-            addOption("--newline")
-            addOption("--no-mtime")
-            addOption("--no-warnings")
-            addOption("--continue")
-            if (isAudio) {
-                addOption("-f", "bestaudio/best")
-                addOption("-x")
-                addOption("--audio-format", audioFmt ?: "m4a")
-                addOption("--audio-quality", "0")
-                addOption("--embed-metadata")
-            } else {
-                addOption("-f", rawSelector)
-                addOption("--merge-output-format", "mp4")
+        val reqBuilder: (String?) -> YoutubeDLRequest = { playerClient ->
+            YoutubeDLRequest(entity.url).apply {
+                addOption("-o", outTemplate)
+                addOption("--no-playlist")
+                addOption("--newline")
+                addOption("--no-mtime")
+                addOption("--no-warnings")
+                addOption("--continue")
+                addOption("--retries", "3")
+                addOption("--fragment-retries", "3")
+                if (!playerClient.isNullOrBlank()) {
+                    addOption("--rm-cache-dir")
+                    addOption("--extractor-args", "youtube:player_client=$playerClient")
+                }
+                if (isAudio) {
+                    addOption("-f", "bestaudio/best")
+                    addOption("-x")
+                    addOption("--audio-format", audioFmt ?: "m4a")
+                    addOption("--audio-quality", "0")
+                    addOption("--embed-metadata")
+                } else {
+                    addOption("-f", rawSelector)
+                    addOption("--merge-output-format", "mp4")
+                }
+                if (globalSpeedLimitBps > 0L) {
+                    val limitKb = (globalSpeedLimitBps / 1024L).coerceAtLeast(1L)
+                    addOption("--limit-rate", "${limitKb}K")
+                }
+                headers.forEach { (k, v) -> addOption("--add-header", "$k: $v") }
             }
-            if (globalSpeedLimitBps > 0L) {
-                val limitKb = (globalSpeedLimitBps / 1024L).coerceAtLeast(1L)
-                addOption("--limit-rate", "${limitKb}K")
-            }
-            headers.forEach { (k, v) -> addOption("--add-header", "$k: $v") }
         }
 
         dao.updateStatus(entity.id, DownloadStatus.RUNNING)
 
         var lastTotal = entity.totalBytes
-        var lastDbFlush = System.currentTimeMillis()
-        try {
+        fun executeOnce(req: YoutubeDLRequest) {
             YoutubeDL.getInstance().execute(req, entity.id) { progress, etaInSeconds, line ->
                 val pct = progress.coerceIn(0f, 100f)
                 val parsedTotal = line?.let { parseSizeBytes(TOTAL_REGEX.find(it)) } ?: -1L
@@ -275,22 +285,47 @@ class YtDlpEngine(
                         etaSeconds = etaInSeconds.coerceAtLeast(-1L),
                     )
                 )
-                val now = System.currentTimeMillis()
-                if (now - lastDbFlush >= 1_200L) {
-                    lastDbFlush = now
-                    // Best-effort snapshot stored outside callback throw path.
+            }
+        }
+
+        val isYouTube = entity.url.contains("youtube.com", ignoreCase = true) ||
+            entity.url.contains("youtu.be", ignoreCase = true)
+
+        try {
+            val attempts = if (isYouTube) listOf(null, "android", "web_embedded,tv") else listOf(null)
+            var lastError: Exception? = null
+            var succeeded = false
+            for ((idx, client) in attempts.withIndex()) {
+                try {
+                    executeOnce(reqBuilder(client))
+                    succeeded = true
+                    break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    val msg = e.message.orEmpty()
+                    if (msg.contains("canceled", ignoreCase = true) ||
+                        msg.contains("interrupted", ignoreCase = true)
+                    ) {
+                        throw CancellationException(msg)
+                    }
+                    lastError = e
+                    val is403 = msg.contains("403", ignoreCase = true) ||
+                        msg.contains("Forbidden", ignoreCase = true)
+                    if (!is403 || idx == attempts.lastIndex) break
+                    // Auto-update yt-dlp once on first YouTube 403 before retrying with fallback player_client.
+                    if (idx == 0 && !autoUpdatedOnce) {
+                        autoUpdatedOnce = true
+                        runCatching { update("NIGHTLY") }
+                    }
                 }
+            }
+            if (!succeeded) {
+                throw IOException(lastError?.message ?: "yt-dlp failed to download this video", lastError)
             }
         } catch (e: CancellationException) {
             destroy(entity.id)
             throw e
-        } catch (e: Exception) {
-            if (e.message?.contains("canceled", ignoreCase = true) == true ||
-                e.message?.contains("interrupted", ignoreCase = true) == true
-            ) {
-                throw CancellationException(e.message)
-            }
-            throw IOException(e.message ?: "yt-dlp failed to download this video", e)
         }
 
         dao.updateStatus(entity.id, DownloadStatus.MERGING)

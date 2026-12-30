@@ -2,6 +2,14 @@
 
 All notable changes to FetchDeck are documented here.
 
+## [0.2.2] - 2026-12-30
+
+### Fixed
+- Automatically recovers from YouTube **`HTTP Error 403: Forbidden`**: on first 403, clears cache, auto-updates `yt-dlp` to the latest `NIGHTLY` build once, and retries with fallback YouTube player clients (`android`, then `web_embedded,tv`).
+- Added a **Nightly** update action directly on the **Update yt-dlp extractor** row in **Settings**.
+- Failed download cards now display the concise error message directly on the list row.
+- Fixed red indeterminate progress animation on failed downloads (now renders a static bar at actual progress).
+
 ## [0.2.1] - 2026-12-30
 
 ### Fixed
